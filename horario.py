@@ -276,7 +276,8 @@ with tab2:
     teo_tab = teo_tab.reset_index(drop=True)
     teo_tab_mostrar = teo_tab[['AULA', 'CODIGO', 'ASIGNATURA', 'SECCION', 'INSCRITOS', 'DIA', 'HORARIO',
                                'DOCENTE', 'PARIDAD', 'TIPO']]
-
+    teo_tab_mostrar = teo_tab_mostrar.assign(_d=teo_tab_mostrar['DIA'].map(DIAS_ORDEN)) \
+                                .sort_values(['CODIGO', 'SECCION', '_d', 'HORARIO']).drop(columns='_d').reset_index(drop=True)
     col1, col2, col3 = st.columns(3)
     col1.metric("Total Clases Teo", len(teo_tab))
     col2.metric("Aulas Teóricas", teo_tab['AULA'].nunique())
