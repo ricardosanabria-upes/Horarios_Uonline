@@ -72,30 +72,28 @@ def partes_texto(texto):
     horarios = [p.strip() for p in partes[1:] if p.strip()]
     return dias, horarios
 
-def separar_dia_horario(texto, aula):
-    """Devuelve lista de (DIA, HORARIO). Dos días con dos horarios se emparejan por posición."""
-    if pd.isna(texto) or pd.isna(aula):
-        return [('', '')]
-
-    texto = str(texto).strip()
-    aula = str(aula).strip().lower()
-
-    if '/' not in texto:
-        return [('', texto)]
-
-    dias, horarios = partes_texto(texto)
+def separar_dia_horario(f, virt_slots):
+    """Devuelve lista de (DIA, HORARIO) para una fila que no se pudo parear por sección.
+    - Dos días con dos horarios: cada día toma su horario por posición.
+    - Un día con varios horarios: se muestran todos, salvo los que ya usa una fila virtual de la misma sección.
+    - Fila virtual: toma el segundo horario."""
+    dias, horarios = f['DIAS'], f['HS']
     if not dias:
         return [('', horarios[0] if horarios else '')]
 
-    if len(dias) >= 2 and len(horarios) >= 2:
-        return list(zip(dias, horarios))
+    if len(dias) >= 2:
+        if len(horarios) >= 2:
+            return list(zip(dias, horarios))
+        return [(d, horarios[0] if horarios else '') for d in dias]
 
-    if es_virtual(aula):
+    if f['VIRTUAL']:
         horario = horarios[1] if len(horarios) >= 2 else (horarios[0] if horarios else '')
-    else:
-        horario = horarios[0] if horarios else ''
+        return [(dias[0], horario)]
 
-    return [(d, horario) for d in dias]
+    usados = virt_slots.get((f['CLAVE_ASIG'], f['SECCION']), set())
+    horas = list(dict.fromkeys(horarios))
+    horas = [h for h in horas if h not in usados] or list(dict.fromkeys(horarios)) or ['']
+    return [(dias[0], h) for h in horas]
 
 # ========== LABORATORIOS ==========
 labs = pd.read_excel(file_labs, header=None, skiprows=1)
@@ -131,7 +129,7 @@ aula_actual = None
 for idx, row in df.iterrows():
     if pd.notna(row[0]) and ' - ' in str(row[0]) and row[1] == 'Cap.':
         aula_actual = str(row[0]).split(' - ')[-1].strip()
-    elif aula_actual and pd.notna(row[0]) and row[0] not in ['Semestre', 'Regional']:
+    elif aula_actual and pd.notna(row[0]) and row[0] not in ['Semestre', 'Regional'] and str(row[0]).strip().lower() != 'rsanabria':
         cupo_val = pd.to_numeric(row[2], errors='coerce')
         codigo_val = row[5] if len(row) > 5 else ''
         filas_raw.append({
@@ -145,31 +143,44 @@ for idx, row in df.iterrows():
             'VIRTUAL': es_virtual(aula_actual),
         })
 
-# ========== EMPAREJAR DÍAS Y HORARIOS POR AULA + SECCIÓN ==========
+# ========== PAREO DE DÍAS Y HORARIOS POR CÓDIGO + SECCIÓN (entre aulas) ==========
+# Clave de la sección: código (si existe) o nombre de la asignatura, más la sección.
+for f in filas_raw:
+    f['CLAVE_ASIG'] = f['CODIGO'] if f['CODIGO'] else f['ASIGNATURA']
+    f['DIAS'], f['HS'] = partes_texto(f['TEXTO'])
+
+# Horarios que ya usan las filas virtuales de cada sección
+virt_slots = {}
+for f in filas_raw:
+    if f['VIRTUAL'] and f['DIAS']:
+        h = f['HS'][1] if len(f['HS']) >= 2 else (f['HS'][0] if f['HS'] else '')
+        virt_slots.setdefault((f['CLAVE_ASIG'], f['SECCION']), set()).add(h)
+
+# Si una sección tiene dos días presenciales (en aulas distintas), el día más temprano
+# toma el primer horario y el siguiente día toma el segundo.
 grupos = {}
 for f in filas_raw:
-    f['DIAS'], f['HS'] = partes_texto(f['TEXTO'])
-    grupos.setdefault((f['AULA'], f['ASIGNATURA'], f['SECCION']), []).append(f)
+    grupos.setdefault((f['CLAVE_ASIG'], f['SECCION']), []).append(f)
 
 mapa_grupo = {}
 for clave, filas in grupos.items():
-    presenciales = [f for f in filas if not f['VIRTUAL'] and len(f['HS']) >= 2 and f['DIAS']]
+    presenciales = [f for f in filas if not f['VIRTUAL'] and f['DIAS'] and len(f['HS']) >= 2]
     if not presenciales:
         continue
     dias_grupo = sorted({d for f in presenciales for d in f['DIAS']},
                         key=lambda d: DIAS_ORDEN.get(d, 99))
-    slots = max((f['HS'] for f in presenciales), key=len)
+    slots = list(dict.fromkeys(max((f['HS'] for f in presenciales), key=len)))
     if len(dias_grupo) >= 2 and len(dias_grupo) == len(slots):
         mapa_grupo[clave] = dict(zip(dias_grupo, slots))
 
 clases = []
 for f in filas_raw:
-    mapa = mapa_grupo.get((f['AULA'], f['ASIGNATURA'], f['SECCION']))
+    mapa = mapa_grupo.get((f['CLAVE_ASIG'], f['SECCION']))
     pares = []
     if mapa and not f['VIRTUAL'] and len(f['HS']) >= 2:
         pares = [(d, mapa[d]) for d in f['DIAS'] if d in mapa]
     if not pares:
-        pares = separar_dia_horario(f['TEXTO'], f['AULA'])
+        pares = separar_dia_horario(f, virt_slots)
 
     for dia, horario in pares:
         clases.append({
@@ -263,7 +274,7 @@ with tab2:
     st.subheader("📚 Teóricas")
     teo_tab = consolidada[(consolidada['TIPO'] == 'TEÓRICA') & (consolidada['ASIGNATURA'].notna())].copy()
     teo_tab = teo_tab.reset_index(drop=True)
-    teo_tab_mostrar = teo_tab[['AULA', 'CODIGO', 'ASIGNATURA','SECCION', 'INSCRITOS','DIA', 'HORARIO',
+    teo_tab_mostrar = teo_tab[['AULA', 'CODIGO', 'ASIGNATURA', 'SECCION', 'INSCRITOS', 'DIA', 'HORARIO',
                                'DOCENTE', 'PARIDAD', 'TIPO']]
 
     col1, col2, col3 = st.columns(3)
