@@ -7,7 +7,7 @@ import unicodedata
 from datetime import datetime
 
 st.set_page_config(page_title="Validación Uonline", layout="wide")
-st.logo("logo_vca_claro.png")
+st.logo("logo_vca_claro.png", size="large")
 st.title("✅ HORARIOS INGRESADOS EN UONLINE")
 
 # FECHA Y HORA DE CARGA DE ARCHIVOS
