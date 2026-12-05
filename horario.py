@@ -220,7 +220,7 @@ def detectar_choques(df):
         semanal = len(grupo[grupo['PARIDAD'] == 'SEMANAL'])
         par = len(grupo[grupo['PARIDAD'] == 'PAR'])
         impar = len(grupo[grupo['PARIDAD'] == 'IMPAR'])
-        asignaturas = ' | '.join(grupo['ASIGNATURA'].unique())
+        asignaturas = ' | '.join(grupo['ASIG_COD'].unique())
 
         if semanal > 1:
             choques.append({'AULA': aula, 'DIA': dia, 'HORARIO': horario, 'ASIGNATURA': asignaturas,
