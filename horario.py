@@ -314,7 +314,7 @@ with tab2:
     matriz_teo = teo_tab_filtrada.pivot_table(
         index=['DIA', 'HORARIO'],
         columns='AULA',
-        values='ASIG_COD',
+        values='ASIG_SEC',
         aggfunc=lambda x: ' | '.join(x)
     )
     indices_ordenados = sorted(
