@@ -7,7 +7,7 @@ import unicodedata
 from datetime import datetime
 
 st.set_page_config(page_title="Validación Uonline", layout="wide")
-st.image("logo_vca_claro.png", width=220)
+st.image("logo_vca_claro.png", width=320)
 st.title("✅ HORARIOS INGRESADOS EN UONLINE")
 
 # FECHA Y HORA DE CARGA DE ARCHIVOS
@@ -211,6 +211,7 @@ consolidada['ASIG_COD'] = np.where(
     consolidada['CODIGO'] + ' - ' + consolidada['ASIGNATURA'].astype(str),
     consolidada['ASIGNATURA']
 )
+consolidada['ASIG_SEC'] = consolidada['ASIG_COD'] + ' (Sec. ' + consolidada['SECCION'].astype(str) + ')'
 
 # ========== DETECTAR CHOQUES ==========
 def detectar_choques(df):
@@ -252,7 +253,7 @@ tab1, tab2, tab3, tab4 = st.tabs(["Todas las Clases", "Teóricas", "Laboratorios
 
 with tab1:
     st.subheader("📋 Consolidado (Laboratorios + Teóricas)")
-    consolidada_sin_cupo = consolidada.drop(columns=['CUPO', 'INSCRITOS', 'CODIGO', 'ASIG_COD'])
+    consolidada_sin_cupo = consolidada.drop(columns=['CUPO', 'INSCRITOS', 'CODIGO', 'ASIG_COD', 'ASIG_SEC'])
     st.dataframe(consolidada_sin_cupo, use_container_width=True)
 
     st.subheader("📊 Resumen por Aula y Día")
@@ -329,7 +330,7 @@ with tab3:
     st.subheader("🧪 Laboratorios")
     labs_tab = consolidada[(consolidada['TIPO'] == 'LABORATORIO') & (consolidada['ASIGNATURA'].notna())].copy()
     labs_tab = labs_tab.reset_index(drop=True)
-    labs_tab_mostrar = labs_tab.drop(columns=['INSCRITOS', 'CODIGO', 'ASIG_COD'])
+    labs_tab_mostrar = labs_tab.drop(columns=['INSCRITOS', 'CODIGO', 'ASIG_COD', 'ASIG_SEC'])
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Total Clases Lab", len(labs_tab))
@@ -389,7 +390,7 @@ with tab4:
 # DESCARGAR
 st.subheader("📥 Descargar")
 
-consolidada_export = consolidada.drop(columns=['CODIGO', 'ASIG_COD'])
+consolidada_export = consolidada.drop(columns=['CODIGO', 'ASIG_COD', 'ASIG_SEC'])
 
 col1, col2 = st.columns(2)
 
