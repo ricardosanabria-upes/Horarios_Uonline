@@ -120,7 +120,7 @@ labs_consolidated['TIPO'] = 'LABORATORIO'
 labs_consolidated['DOCENTE'] = ''
 labs_consolidated['INSCRITOS'] = 0
 
-labs_norm = labs_consolidated[['AULA', 'CODIGO', 'ASIGNATURA', 'SECCION', 'CUPO', 'INSCRITOS', 'HORARIO', 'DIA', 'DOCENTE', 'PARIDAD', 'TIPO']].copy()
+labs_norm = labs_consolidated[['AULA', 'CODIGO', 'ASIGNATURA', 'SECCION', 'CUPO', 'INSCRITOS', 'DIA', 'HORARIO', 'DOCENTE', 'PARIDAD', 'TIPO']].copy()
 
 # ========== HORARIOS POR AULA ==========
 df = pd.read_excel(file_horario, header=None)
