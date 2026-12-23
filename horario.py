@@ -11,8 +11,9 @@ st.image("logo_vca_claro.png", width=320)
 st.title("✅ HORARIOS INGRESADOS EN UONLINE")
 
 # FECHA Y HORA DE CARGA DE ARCHIVOS
-file_labs = 'PRACTICAS LAB CICLO ACTUAL DATA ONLY.xlsx'
-file_horario = 'HORARIO POR AULA CICLO ACTUAL DATA ONLY.xlsx'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+file_labs = os.path.join(BASE_DIR, 'PRACTICAS LAB CICLO ACTUAL DATA ONLY.xlsx')
+file_horario = os.path.join(BASE_DIR, 'HORARIO POR AULA CICLO ACTUAL DATA ONLY.xlsx')
 
 if os.path.exists(file_labs):
     timestamp = os.path.getmtime(file_labs)
